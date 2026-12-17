@@ -27,3 +27,8 @@ See [docs/controls.md](docs/controls.md)
 
 ## Cost and teardown
 Runs on an AWS Free plan account. Teardown instructions will be added at the end of the project.
+
+## Guardrails
+Preventive guardrails stop even admin roles from disabling security tooling.
+- `terraform/guardrails/` : IAM permissions boundary applied to project roles
+- `terraform/guardrails/scps/` : the equivalent Service Control Policy. In a multi-account production setup this is attached from the management account; this project runs in a single Free plan account, so the boundary enforces the same rules.

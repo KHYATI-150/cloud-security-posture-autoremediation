@@ -1,34 +1,74 @@
-# Cloud Security Posture and Auto-Remediation
+# Cloud Security Posture and Auto-Remediation on AWS
 
-Cloud misconfigurations such as public S3 buckets, open security groups and unencrypted storage are a leading cause of breaches, and manual reviews miss them. This project detects them automatically and fixes them within seconds.
+Detects and automatically fixes misconfigurations on S3 buckets that hold customer data, for a retail-bank scenario, and keeps an audit trail of every fix.
 
-**Status:** in progress (Day 1 of 15)
+**Status:** Day 5 of 15, in progress.
+
+## Scenario
+A retail bank runs customer relationships in Salesforce Financial Services Cloud and exports customer and KYC data to S3 for analytics. Many teams create these buckets, and reviews are periodic, so one misconfigured bucket can stay exposed for weeks. That is a reportable breach under GDPR and an ICT-risk issue under DORA.
+
+This project is modelled on that situation. It does not use a real Salesforce org or any real customer data; all data is synthetic.
 
 ## What it does
-- Guardrails with AWS Organizations SCPs
-- GuardDuty, Security Hub and AWS Config feeding one findings pipeline
-- EventBridge and Lambda auto-remediation with a DynamoDB audit log
-- GitHub Actions with OIDC (no long-lived keys) running Checkov to block risky Terraform
-- Demo attack: deliberately create misconfigurations, show detection and fix, report time to remediate
+- Preventive guardrails: an IAM permissions boundary that stops even admin roles disabling CloudTrail, GuardDuty, Config or Security Hub. The equivalent SCP is kept as code for multi-account use.
+- Detection: CloudTrail, AWS Config rules, GuardDuty and Security Hub.
+- Auto-remediation (in progress): EventBridge triggers Lambda functions that fix the issue and write an audit log.
+- Pipeline (planned): GitHub Actions with OIDC (no long-lived keys) running Checkov to block risky Terraform.
+- Demo (planned): create misconfigurations on purpose, show detection and the fix, and measure time to remediate. Target: under 60 seconds.
 
 ## Architecture
 ![Architecture](docs/architecture.png)
 
-See [docs/architecture.md](docs/architecture.md)
+Details: [docs/architecture.md](docs/architecture.md)
 
 ## Controls
-See [docs/controls.md](docs/controls.md)
+Buckets tagged `data-classification=customer-pii` must meet these controls.
+
+| # | Misconfiguration | Detected by | Auto-fix |
+|---|---|---|---|
+| 1 | Public bucket | Config rule | Enable Block Public Access |
+| 2 | No default encryption | Config rule | Enable default encryption |
+| 3 | Non-TLS access allowed | Config rule | Add deny-HTTP bucket policy |
+| 4 | Versioning off | Config rule | Enable versioning |
+| 5 | SSH open to the internet | Config rule | Revoke the rule |
+
+Full table with compliance mapping (approximate): [docs/controls.md](docs/controls.md)
+
+## Progress
+- [x] Day 1: scope, controls, architecture
+- [x] Day 2: Terraform baseline and remote state
+- [x] Day 3: guardrails (permissions boundary, SCP as code)
+- [x] Day 4: CloudTrail and AWS Config with tag-scoped rules
+- [ ] Day 5: GuardDuty and Security Hub
+- [ ] Days 6-10: findings pipeline, vulnerable lab, remediation Lambdas, audit log
+- [ ] Days 11-12: GitHub Actions with OIDC and Checkov
+- [ ] Days 13-15: demo attack, measurements, report, teardown
+
+## Design decisions
+- **Permissions boundary instead of SCPs.** This runs in a single Free plan account, and SCPs can only be attached from an organization's management account. A boundary enforces the same rules here. The SCP is saved in `terraform/guardrails/scps/` as the multi-account design.
+- **Tag-scoped Config rules.** Only buckets tagged as customer data are evaluated, which matches the scenario and keeps cost down.
+- **Selective recording.** Config records only S3 buckets and security groups, not every resource type, to limit cost.
+- **Not everything is auto-fixed.** Where a fix could break a workload, the plan is to alert and log instead.
 
 ## Repo layout
-- terraform/ : infrastructure, split by stack
-- vulnerable-lab/ : deliberately insecure resources for the demo
-- lambdas/ : remediation functions
-- scripts/ : demo attack and timing scripts
+- `terraform/bootstrap/` : remote state bucket
+- `terraform/guardrails/` : permissions boundary and SCP policy
+- `terraform/detection/` : CloudTrail, Config, GuardDuty, Security Hub
+- `terraform/remediation/` : EventBridge and Lambda (in progress)
+- `vulnerable-lab/` : deliberately insecure resources for the demo
+- `lambdas/` : remediation functions
+- `scripts/` : demo attack and timing scripts
+
+## Deploy
+Requires Terraform 1.10 or later and AWS CLI credentials.
+
+    cd terraform/bootstrap && terraform init && terraform apply
+    cp terraform/backend.hcl.example terraform/backend.hcl   # then set your bucket name
+    cd terraform/guardrails && terraform init -backend-config=../backend.hcl && terraform apply
+    cd terraform/detection && terraform init -backend-config=../backend.hcl && terraform apply
+
+## Results
+To be added after the demo attack (time to detect and time to fix for each control).
 
 ## Cost and teardown
-Runs on an AWS Free plan account. Teardown instructions will be added at the end of the project.
-
-## Guardrails
-Preventive guardrails stop even admin roles from disabling security tooling.
-- `terraform/guardrails/` : IAM permissions boundary applied to project roles
-- `terraform/guardrails/scps/` : the equivalent Service Control Policy. In a multi-account production setup this is attached from the management account; this project runs in a single Free plan account, so the boundary enforces the same rules.
+Runs on an AWS Free plan account. Config records only two resource types, and log buckets expire after 30 days. GuardDuty and Security Hub use their 30-day trials. To tear down, run `terraform destroy` in each stack in reverse order (remediation, detection, guardrails), and the bootstrap state bucket last.

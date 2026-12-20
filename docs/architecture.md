@@ -30,3 +30,5 @@ flowchart LR
 2. **Detection:** CloudTrail, Config rules and GuardDuty feed Security Hub.
 3. **Response:** EventBridge triggers Lambdas that fix the issue and log detection time and fix time to DynamoDB.
 4. **Pipeline (shift-left):** GitHub Actions assumes a role via OIDC, Checkov blocks risky Terraform.
+
+> **Note:** GuardDuty and Security Hub are not deployed. An organization policy on the Free plan account denies them. Detection runs on AWS Config compliance-change events routed through EventBridge. The PNG in the README shows the deployed design, with those two services as dashed future components.

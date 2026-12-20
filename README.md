@@ -73,3 +73,9 @@ To be added after the demo attack (time to detect and time to fix for each contr
 
 ## Cost and teardown
 Runs on an AWS Free plan account. Config records only two resource types, and log buckets expire after 30 days. To tear down, run `terraform destroy` in each stack in reverse order (remediation, detection, guardrails), and the bootstrap state bucket last.
+
+## Evidence
+### Guardrail proof
+An admin role carrying the permissions boundary is allowed normal actions but denied attempts to disable security tooling.
+
+![Guardrail simulation](docs/day3-guardrail-proof.png)

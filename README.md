@@ -11,7 +11,7 @@ This project is modelled on that situation. It does not use a real Salesforce or
 
 ## What it does
 - Preventive guardrails: an IAM permissions boundary that stops even admin roles disabling CloudTrail, GuardDuty, Config or Security Hub. The equivalent SCP is kept as code for multi-account use.
-- Detection: CloudTrail, AWS Config rules, GuardDuty and Security Hub.
+- Detection: CloudTrail and AWS Config rules.
 - Auto-remediation (in progress): EventBridge triggers Lambda functions that fix the issue and write an audit log.
 - Pipeline (planned): GitHub Actions with OIDC (no long-lived keys) running Checkov to block risky Terraform.
 - Demo (planned): create misconfigurations on purpose, show detection and the fix, and measure time to remediate. Target: under 60 seconds.
@@ -39,12 +39,13 @@ Full table with compliance mapping (approximate): [docs/controls.md](docs/contro
 - [x] Day 2: Terraform baseline and remote state
 - [x] Day 3: guardrails (permissions boundary, SCP as code)
 - [x] Day 4: CloudTrail and AWS Config with tag-scoped rules
-- [ ] Day 5: GuardDuty and Security Hub
+- [x] Day 5: GuardDuty and Security Hub attempted; blocked by Free plan organization policy, documented as a design extension
 - [ ] Days 6-10: findings pipeline, vulnerable lab, remediation Lambdas, audit log
 - [ ] Days 11-12: GitHub Actions with OIDC and Checkov
 - [ ] Days 13-15: demo attack, measurements, report, teardown
 
 ## Design decisions
+- **GuardDuty and Security Hub not deployed.** An organization policy on the Free plan account explicitly denies both services. The findings pipeline runs directly on AWS Config compliance-change events instead, which also gives a faster, easier-to-measure detection path. In a paid or multi-account setup, they would feed the same EventBridge pipeline.
 - **Permissions boundary instead of SCPs.** This runs in a single Free plan account, and SCPs can only be attached from an organization's management account. A boundary enforces the same rules here. The SCP is saved in `terraform/guardrails/scps/` as the multi-account design.
 - **Tag-scoped Config rules.** Only buckets tagged as customer data are evaluated, which matches the scenario and keeps cost down.
 - **Selective recording.** Config records only S3 buckets and security groups, not every resource type, to limit cost.
@@ -71,4 +72,4 @@ Requires Terraform 1.10 or later and AWS CLI credentials.
 To be added after the demo attack (time to detect and time to fix for each control).
 
 ## Cost and teardown
-Runs on an AWS Free plan account. Config records only two resource types, and log buckets expire after 30 days. GuardDuty and Security Hub use their 30-day trials. To tear down, run `terraform destroy` in each stack in reverse order (remediation, detection, guardrails), and the bootstrap state bucket last.
+Runs on an AWS Free plan account. Config records only two resource types, and log buckets expire after 30 days. To tear down, run `terraform destroy` in each stack in reverse order (remediation, detection, guardrails), and the bootstrap state bucket last.

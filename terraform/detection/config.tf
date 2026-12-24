@@ -60,7 +60,7 @@ resource "aws_config_configuration_recorder_status" "main" {
 locals {
   s3_rules = {
     public_read = "S3_BUCKET_PUBLIC_READ_PROHIBITED"
-    encryption  = "S3_BUCKET_SERVER_SIDE_ENCRYPTION_ENABLED"
+    encryption  = "S3_DEFAULT_ENCRYPTION_KMS"
     ssl_only    = "S3_BUCKET_SSL_REQUESTS_ONLY"
     versioning  = "S3_BUCKET_VERSIONING_ENABLED"
   }

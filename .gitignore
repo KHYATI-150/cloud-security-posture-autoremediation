@@ -50,3 +50,4 @@ backend.hcl
 __pycache__/
 *.zip
 build/
+scripts/out/

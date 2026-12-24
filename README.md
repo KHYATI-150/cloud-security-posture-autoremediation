@@ -2,7 +2,7 @@
 
 Detects and automatically fixes misconfigurations on S3 buckets that hold customer data, for a retail-bank scenario, and keeps an audit trail of every fix.
 
-**Status:** Day 6 of 15, in progress.
+**Status:** Day 7 of 15, in progress.
 
 ## Scenario
 A retail bank runs customer relationships in Salesforce Financial Services Cloud and exports customer and KYC data to S3 for analytics. Many teams create these buckets, and reviews are periodic, so one misconfigured bucket can stay exposed for weeks. That is a reportable breach under GDPR and an ICT-risk issue under DORA.
@@ -27,7 +27,7 @@ Buckets tagged `data-classification=customer-pii` must meet these controls.
 | # | Misconfiguration | Detected by | Auto-fix |
 |---|---|---|---|
 | 1 | Public bucket | Config rule | Enable Block Public Access |
-| 2 | No default encryption | Config rule | Enable default encryption |
+| 2 | Not KMS-encrypted | Config rule | Switch default encryption to SSE-KMS |
 | 3 | Non-TLS access allowed | Config rule | Add deny-HTTP bucket policy |
 | 4 | Versioning off | Config rule | Enable versioning |
 | 5 | SSH open to the internet | Config rule | Revoke the rule |
@@ -41,7 +41,8 @@ Full table with compliance mapping (approximate): [docs/controls.md](docs/contro
 - [x] Day 4: CloudTrail and AWS Config with tag-scoped rules
 - [x] Day 5: GuardDuty and Security Hub attempted; blocked by Free plan organization policy, documented as a design extension
 - [x] Day 6: findings pipeline (EventBridge, SNS email alerts, DynamoDB audit log)
-- [ ] Days 7-10: vulnerable lab, remediation Lambdas
+- [x] Day 7: vulnerable lab (public KYC export bucket with synthetic data, open SSH group)
+- [ ] Days 8-10: remediation Lambdas
 - [ ] Days 11-12: GitHub Actions with OIDC and Checkov
 - [ ] Days 13-15: demo attack, measurements, report, teardown
 

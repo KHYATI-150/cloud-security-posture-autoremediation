@@ -2,7 +2,7 @@
 
 Detects and automatically fixes misconfigurations on S3 buckets that hold customer data, for a retail-bank scenario, and keeps an audit trail of every fix.
 
-**Status:** Day 5 of 15, in progress.
+**Status:** Day 6 of 15, in progress.
 
 ## Scenario
 A retail bank runs customer relationships in Salesforce Financial Services Cloud and exports customer and KYC data to S3 for analytics. Many teams create these buckets, and reviews are periodic, so one misconfigured bucket can stay exposed for weeks. That is a reportable breach under GDPR and an ICT-risk issue under DORA.
@@ -40,7 +40,8 @@ Full table with compliance mapping (approximate): [docs/controls.md](docs/contro
 - [x] Day 3: guardrails (permissions boundary, SCP as code)
 - [x] Day 4: CloudTrail and AWS Config with tag-scoped rules
 - [x] Day 5: GuardDuty and Security Hub attempted; blocked by Free plan organization policy, documented as a design extension
-- [ ] Days 6-10: findings pipeline, vulnerable lab, remediation Lambdas, audit log
+- [x] Day 6: findings pipeline (EventBridge, SNS email alerts, DynamoDB audit log)
+- [ ] Days 7-10: vulnerable lab, remediation Lambdas
 - [ ] Days 11-12: GitHub Actions with OIDC and Checkov
 - [ ] Days 13-15: demo attack, measurements, report, teardown
 

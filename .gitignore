@@ -49,3 +49,4 @@ backend.hcl
 .DS_Store
 __pycache__/
 *.zip
+build/

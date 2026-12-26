@@ -63,6 +63,10 @@ resource "aws_security_group" "etl" {
   description = "Demo: ETL server SSH open to the internet"
   vpc_id      = data.aws_vpc.default.id
 
+  tags = {
+    "data-classification" = "customer-pii"
+  }
+
   ingress {
     description = "SSH from anywhere (deliberately insecure)"
     from_port   = 22

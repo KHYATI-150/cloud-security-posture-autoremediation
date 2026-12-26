@@ -2,7 +2,7 @@
 
 Detects and automatically fixes misconfigurations on S3 buckets that hold customer data, for a retail-bank scenario, and keeps an audit trail of every fix.
 
-**Status:** Day 8 of 15, in progress.
+**Status:** Day 9 of 15, in progress.
 
 ## Scenario
 A retail bank runs customer relationships in Salesforce Financial Services Cloud and exports customer and KYC data to S3 for analytics. Many teams create these buckets, and reviews are periodic, so one misconfigured bucket can stay exposed for weeks. That is a reportable breach under GDPR and an ICT-risk issue under DORA.
@@ -43,11 +43,13 @@ Full table with compliance mapping (approximate): [docs/controls.md](docs/contro
 - [x] Day 6: findings pipeline (EventBridge, SNS email alerts, DynamoDB audit log)
 - [x] Day 7: vulnerable lab (public KYC export bucket with synthetic data, open SSH group)
 - [x] Day 8: remediator Lambda, public S3 fix with tag and name-prefix guard rails
-- [ ] Days 9-10: remaining remediations (security group, encryption, TLS, versioning)
+- [x] Day 9: security group fixer (revokes only world-open SSH, tag-guarded in code and IAM)
+- [ ] Day 10: remaining remediations (KMS encryption, TLS, versioning)
 - [ ] Days 11-12: GitHub Actions with OIDC and Checkov
 - [ ] Days 13-15: demo attack, measurements, report, teardown
 
 ## Design decisions
+- **The SSH fixer removes only world-open rules.** It leaves rules scoped to specific IP ranges alone. In production, SSH would be replaced with AWS Systems Manager Session Manager so closing port 22 cannot lock anyone out.
 - **GuardDuty and Security Hub not deployed.** An organization policy on the Free plan account explicitly denies both services. The findings pipeline runs directly on AWS Config compliance-change events instead, which also gives a faster, easier-to-measure detection path. In a paid or multi-account setup, they would feed the same EventBridge pipeline.
 - **Permissions boundary instead of SCPs.** This runs in a single Free plan account, and SCPs can only be attached from an organization's management account. A boundary enforces the same rules here. The SCP is saved in `terraform/guardrails/scps/` as the multi-account design.
 - **Tag-scoped Config rules.** Only buckets tagged as customer data are evaluated, which matches the scenario and keeps cost down.

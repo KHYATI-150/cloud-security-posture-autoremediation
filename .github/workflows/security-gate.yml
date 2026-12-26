@@ -1,0 +1,52 @@
+name: Security gate
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  checkov:
+    name: checkov
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Checkov
+        run: pip install "checkov>=3,<4"
+      - name: Scan Terraform (fails the check on any finding)
+        run: checkov --config-file .checkov.yaml
+
+  plan:
+    name: plan (${{ matrix.stack }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        stack: [guardrails, detection, remediation, pipeline]
+    env:
+      TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get short-lived AWS credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ap-southeast-2
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ">=1.10"
+      - name: Write backend config
+        run: |
+          printf 'bucket = "%s"\nregion = "ap-southeast-2"\nencrypt = true\n' "${{ vars.STATE_BUCKET }}" > terraform/backend.hcl
+          mkdir -p terraform/remediation/build
+      - name: Terraform init
+        run: terraform -chdir=terraform/${{ matrix.stack }} init -input=false -backend-config=../backend.hcl
+      - name: Terraform plan (read-only, no lock)
+        run: terraform -chdir=terraform/${{ matrix.stack }} plan -input=false -lock=false

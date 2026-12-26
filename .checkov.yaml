@@ -1,0 +1,59 @@
+# Checkov configuration for the CSPM project.
+# Scope: terraform/ only. vulnerable-lab/ is deliberately insecure and is never scanned.
+directory:
+  - terraform
+framework:
+  - terraform
+compact: true
+quiet: true
+
+# Every exception below is a conscious trade-off for a single-account demo,
+# not an oversight. In a production deployment most would be enabled.
+skip-check:
+  # S3: cost and scope (log buckets of a demo; no replication or customer keys)
+  - CKV_AWS_18    # access logging on the log bucket itself
+  - CKV_AWS_21    # versioning on short-lived log bucket (30-day expiry)
+  - CKV_AWS_144   # cross-region replication
+  - CKV_AWS_145   # customer-managed KMS key (adds monthly key cost)
+  - CKV2_AWS_62   # S3 event notifications
+  - CKV_AWS_300   # abort incomplete multipart uploads (deferred)
+  # Lambda: demo-scale functions, no VPC or tracing
+  - CKV_AWS_50    # X-Ray tracing
+  - CKV_AWS_115   # reserved concurrency
+  - CKV_AWS_116   # dead-letter queue (documented next step)
+  - CKV_AWS_117   # run inside a VPC
+  - CKV_AWS_173   # KMS-encrypt environment variables (no secrets stored)
+  - CKV_AWS_272   # code signing
+  # DynamoDB and SNS: AWS-managed encryption is used
+  - CKV_AWS_28    # point-in-time recovery on audit table
+  - CKV_AWS_119   # customer-managed key for DynamoDB
+  - CKV_AWS_26    # customer-managed key for SNS
+  # CloudTrail: single-region demo trail with log validation
+  - CKV_AWS_35    # KMS-encrypt trail logs
+  - CKV_AWS_67    # multi-region trail
+  - CKV2_AWS_10   # CloudWatch Logs integration
+  - CKV_AWS_252   # SNS notifications for the trail
+  # IAM: intentional by design
+  - CKV_AWS_274   # AdministratorAccess on the guardrail test role (demo of the boundary)
+  - CKV_AWS_49    # boundary policy allows * (the deny list is the control)
+  - CKV_AWS_286
+  - CKV_AWS_287
+  - CKV_AWS_288
+  - CKV_AWS_289
+  - CKV_AWS_290
+  - CKV_AWS_355
+  # Permissions boundary: it is a ceiling that allows * and then explicitly denies
+  # the dangerous actions. The deny list is the control. Other IAM policies in this
+  # repo are small, scoped to named resources, and reviewed in pull requests.
+  - CKV_AWS_1
+  - CKV_AWS_107
+  - CKV_AWS_108
+  - CKV_AWS_109
+  - CKV_AWS_110
+  - CKV_AWS_111
+  - CKV_AWS_356
+  # AWS Config records only S3 buckets and security groups on purpose (cost control)
+  - CKV2_AWS_45
+  - CKV2_AWS_48
+  # Terraform state bucket keeps all versions for recovery (no expiry by design)
+  - CKV2_AWS_61

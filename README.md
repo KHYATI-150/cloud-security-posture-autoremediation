@@ -45,10 +45,12 @@ Full table with compliance mapping (approximate): [docs/controls.md](docs/contro
 - [x] Day 8: remediator Lambda, public S3 fix with tag and name-prefix guard rails
 - [x] Day 9: security group fixer (revokes only world-open SSH, tag-guarded in code and IAM)
 - [ ] Day 10: remaining remediations (KMS encryption, TLS, versioning)
-- [ ] Days 11-12: GitHub Actions with OIDC and Checkov
+- [x] Day 11: GitHub Actions OIDC role (no stored keys, read-only, restricted to this repo)
+- [ ] Day 12: Checkov and terraform plan gating
 - [ ] Days 13-15: demo attack, measurements, report, teardown
 
 ## Design decisions
+- **The pipeline role is read-only and keyless.** GitHub Actions authenticates with OIDC, and the role can be assumed only by this repo's main branch or pull requests. It can run `terraform plan` and security scans but cannot change infrastructure. Applying stays a human step; a production setup would add a separate apply role behind an approval gate.
 - **The SSH fixer removes only world-open rules.** It leaves rules scoped to specific IP ranges alone. In production, SSH would be replaced with AWS Systems Manager Session Manager so closing port 22 cannot lock anyone out.
 - **GuardDuty and Security Hub not deployed.** An organization policy on the Free plan account explicitly denies both services. The findings pipeline runs directly on AWS Config compliance-change events instead, which also gives a faster, easier-to-measure detection path. In a paid or multi-account setup, they would feed the same EventBridge pipeline.
 - **Permissions boundary instead of SCPs.** This runs in a single Free plan account, and SCPs can only be attached from an organization's management account. A boundary enforces the same rules here. The SCP is saved in `terraform/guardrails/scps/` as the multi-account design.
@@ -84,3 +86,8 @@ Runs on an AWS Free plan account. Config records only two resource types, and lo
 An admin role carrying the permissions boundary is allowed normal actions but denied attempts to disable security tooling.
 
 ![Guardrail simulation](docs/day3-guardrail-proof.png)
+
+### Pipeline proof
+GitHub Actions assumes an AWS role through OIDC (no stored keys), and a write attempt is denied.
+
+![OIDC run](docs/day11-oidc-run.png)

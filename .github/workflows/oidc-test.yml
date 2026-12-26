@@ -16,6 +16,8 @@ jobs:
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ap-southeast-2
+      - name: Mask account ID in logs
+        run: echo "::add-mask::$(aws sts get-caller-identity --query Account --output text)"
 
       - name: Who am I
         run: aws sts get-caller-identity

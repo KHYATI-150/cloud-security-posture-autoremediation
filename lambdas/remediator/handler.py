@@ -182,10 +182,10 @@ def handler(event, context):
     control_id, control_name = CONTROLS.get(rule, ("", ""))
 
     table.update_item(
-        Key={"resource_id": resource, "detected_at": detected_at},
+        Key={"resource_id": resource, "detected_at": f"{detected_at}#{rule}"},
         UpdateExpression=(
             "SET #s = :s, fixed_at = :f, #a = :a, seconds_to_fix = :t, "
-            "#r = :r, resource_type = :rt, control_id = :ci, control_name = :cn"
+            "#r = :r, resource_type = :rt, control_id = :ci, control_name = :cn, event_time = :et"
         ),
         ExpressionAttributeNames={"#s": "status", "#a": "action", "#r": "rule"},
         ExpressionAttributeValues={
@@ -197,6 +197,7 @@ def handler(event, context):
             ":rt": detail["resourceType"],
             ":ci": control_id,
             ":cn": control_name,
+            ":et": detected_at,
         },
     )
     print(f"Remediated {resource} ({rule}) in {seconds}s: {action}")

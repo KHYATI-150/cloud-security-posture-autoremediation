@@ -14,6 +14,8 @@ while True:
         break
     kwargs["ExclusiveStartKey"] = page["LastEvaluatedKey"]
 
+for i in items:
+    i["detected_at"] = i.get("event_time") or i.get("detected_at", "").split("#")[0]
 items.sort(key=lambda i: i.get("detected_at", ""))
 columns = ["detected_at", "control_id", "control_name", "rule", "resource_id",
            "status", "seconds_to_fix", "fixed_at", "action"]

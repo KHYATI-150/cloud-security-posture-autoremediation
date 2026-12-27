@@ -2,7 +2,7 @@
 
 Detects and automatically fixes misconfigurations on S3 buckets that hold customer data, for a retail-bank scenario, and keeps an audit trail of every fix.
 
-**Status:** Day 9 of 15, in progress.
+**Status:** Day 13 of 15, in progress.
 
 ## Scenario
 A retail bank runs customer relationships in Salesforce Financial Services Cloud and exports customer and KYC data to S3 for analytics. Many teams create these buckets, and reviews are periodic, so one misconfigured bucket can stay exposed for weeks. That is a reportable breach under GDPR and an ICT-risk issue under DORA.
@@ -12,9 +12,9 @@ This project is modelled on that situation. It does not use a real Salesforce or
 ## What it does
 - Preventive guardrails: an IAM permissions boundary that stops even admin roles disabling CloudTrail, GuardDuty, Config or Security Hub. The equivalent SCP is kept as code for multi-account use.
 - Detection: CloudTrail and AWS Config rules.
-- Auto-remediation (in progress): EventBridge triggers Lambda functions that fix the issue and write an audit log.
+- Auto-remediation: EventBridge triggers a Lambda that fixes each issue and writes an audit log.
 - Pipeline (planned): GitHub Actions with OIDC (no long-lived keys) running Checkov to block risky Terraform.
-- Demo (planned): create misconfigurations on purpose, show detection and the fix, and measure time to remediate. Target: under 60 seconds.
+- Demo: creates the misconfigurations on purpose, shows detection and the fix, and measures time to remediate (see Results).
 
 ## Architecture
 ![Architecture](docs/architecture.png)
@@ -47,7 +47,8 @@ Full table with compliance mapping (approximate): [docs/controls.md](docs/contro
 - [ ] Day 10: remaining remediations (KMS encryption, TLS, versioning)
 - [x] Day 11: GitHub Actions OIDC role (no stored keys, read-only, restricted to this repo)
 - [ ] Day 12: Checkov and terraform plan gating
-- [ ] Days 13-15: demo attack, measurements, report, teardown
+- [x] Day 13: timed demo attack and measurements
+- [ ] Days 14-15: report, polish, teardown
 
 ## Design decisions
 - **The pipeline role is read-only and keyless.** GitHub Actions authenticates with OIDC, and the role can be assumed only by this repo's main branch or pull requests. It can run `terraform plan` and security scans but cannot change infrastructure. Applying stays a human step; a production setup would add a separate apply role behind an approval gate.
@@ -76,7 +77,28 @@ Requires Terraform 1.10 or later and AWS CLI credentials.
     cd terraform/detection && terraform init -backend-config=../backend.hcl && terraform apply
 
 ## Results
-To be added after the demo attack (time to detect and time to fix for each control).
+Measured over 3 rounds with fresh resources each time (synthetic data, region ap-southeast-2).
+
+| Control | Misconfiguration | Config detects (s, median) | Lambda fixes (s, median) | End to end (s, median) | End to end (s, range) |
+|---|---|---|---|---|---|
+| C1 | Public bucket | 88 | 4 | 100 | 91-100 |
+| C2 | KMS encryption | 87 | 5 | 101 | 92-108 |
+| C3 | TLS-only access | 87 | 5 | 93 | 92-108 |
+| C4 | Versioning | 86 | 5 | 93 | 92-102 |
+| C5 | World-open SSH | 78 | 5 | 90 | 90-105 |
+
+![Demo run](docs/day13-demo-results.png)
+
+How to read this: *Config detects* is AWS Config's evaluation delay, *Lambda fixes* is the time from detection to remediation, and *End to end* runs from creating the misconfiguration to proving it is fixed (for the public bucket, the file goes from downloadable to blocked from the open internet).
+
+**Takeaway:** the fix itself takes about 5 seconds; most of the roughly 90 to 100 seconds end to end is AWS Config's evaluation delay.
+
+## Limitations and next steps
+- **Detection latency is Config's evaluation delay.** Triggering the same fixers from EventBridge on CloudTrail API-call events (for example a bucket policy change) should cut detection to seconds; I have not measured this yet.
+- **Failed fixes are not retried indefinitely.** A dead-letter queue and an alarm would alert someone if a fix fails.
+- **The encryption fix applies to new objects only.** A re-encryption job would cover existing objects.
+- **GuardDuty and Security Hub were not available** on the Free plan account; they would feed the same pipeline.
+- **The audit log key is `(resource, event time#rule)`.** An earlier version used event time alone, and rules firing in the same second overwrote each other; the demo caught this.
 
 ## Cost and teardown
 Runs on an AWS Free plan account. Config records only two resource types, and log buckets expire after 30 days. To tear down, run `terraform destroy` in each stack in reverse order (remediation, detection, guardrails), and the bootstrap state bucket last.

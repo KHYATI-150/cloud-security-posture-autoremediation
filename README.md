@@ -2,7 +2,7 @@
 
 Detects and automatically fixes misconfigurations on S3 buckets that hold customer data, for a retail-bank scenario, and keeps an audit trail of every fix.
 
-**Status:** Day 9 of 15, in progress.
+**Status:** Day 14 of 15, in progress.
 
 ## Scenario
 A retail bank runs customer relationships in Salesforce Financial Services Cloud and exports customer and KYC data to S3 for analytics. Many teams create these buckets, and reviews are periodic, so one misconfigured bucket can stay exposed for weeks. That is a reportable breach under GDPR and an ICT-risk issue under DORA.
@@ -79,6 +79,7 @@ Requires Terraform 1.10 or later and AWS CLI credentials.
 To be added after the demo attack (time to detect and time to fix for each control).
 
 ## Cost and teardown
+Approximate total cost of building and testing the project: $0.60.
 Runs on an AWS Free plan account. Config records only two resource types, and log buckets expire after 30 days. To tear down, run `terraform destroy` in each stack in reverse order (remediation, detection, guardrails), and the bootstrap state bucket last.
 
 ## Evidence

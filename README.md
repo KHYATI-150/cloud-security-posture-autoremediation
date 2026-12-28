@@ -2,10 +2,6 @@
 
 I built this to answer one question: if a bank copies customer data from Salesforce into AWS, how quickly can a risky mistake be noticed and fixed without a person having to spot it?
 
-In my tests, about a minute and a half. The fix itself takes around five seconds.
-
-> This is a learning project modelled on a bank's situation. It uses synthetic data, one AWS account, and no real Salesforce connection.
-
 ## The problem, in plain words
 
 Picture a bank whose data team copies customer records out of Salesforce into S3 buckets so analysts can work with them. Several teams create these buckets, and someone reviews them every so often. One bucket left open to the internet, or one skipped encryption setting, can sit unnoticed for weeks. Under GDPR and DORA that is a serious problem, and "reviewed every so often" is the weak link.
@@ -92,21 +88,6 @@ An admin role carrying the permissions boundary can do normal work but is denied
 - **Existing files.** The encryption fix changes the default for new files only. A re-encryption job would cover what's already stored.
 - **Scale.** This is one account in one region. A real deployment would use an organization-wide setup.
 
-## Run it yourself
-
-You'll need Terraform 1.10 or later, Python 3 with boto3, and AWS credentials. The state stack goes first, then the others:
-
-```bash
-cd terraform/bootstrap && terraform init && terraform apply
-cp terraform/backend.hcl.example terraform/backend.hcl   # then put your state bucket name in it
-cd ../guardrails && terraform init -backend-config=../backend.hcl && terraform apply
-cd ../detection && terraform init -backend-config=../backend.hcl && terraform apply
-cd ../remediation && terraform init -backend-config=../backend.hcl && terraform apply -var="alert_email=you@example.com"
-cd ../.. && python3 scripts/run_demo.py --rounds 3
-```
-
-The demo creates a public bucket holding synthetic data and a security group open to the internet for a few minutes per round, then deletes everything it made.
-
 ## What's in the repo
 
 - `terraform/bootstrap/` holds the remote state bucket.
@@ -118,17 +99,9 @@ The demo creates a public bucket holding synthetic data and a security group ope
 - `scripts/` holds the data generator, the timed demo and the audit-log export.
 - `vulnerable-lab/` holds deliberately insecure resources for manual testing; it is never scanned by Checkov.
 
-## More detail
-
-- [Project report](docs/REPORT.md)
-- [Informal mapping to ISO 27001 Annex A, GDPR, DORA and PCI DSS](docs/iso27001-mapping.md)
-- [Controls](docs/controls.md)
-- [Architecture notes](docs/architecture.md)
-
-
 ## Cost and cleanup
 
-I built and tested this on an AWS Free plan account using credits. Config records only two resource types, and the log bucket expires its files after 30 days. The detection and remediation stacks are destroyed when I'm not using them (`terraform destroy` in each stack folder, in reverse order), so the "run it yourself" steps above bring them back.
+I built and tested this on an AWS Free plan account using credits. Config records only two resource types, and the log bucket expires its files after 30 days. The detection and remediation stacks are destroyed when I'm not using them (`terraform destroy` in each stack folder, in reverse order), and brought back with `terraform apply` when I need them.
 
 Because they are destroyed, the `plan` jobs in CI show those two stacks as resources to create. That is expected.
 
